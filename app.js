@@ -1,6 +1,7 @@
 (() => {
   const DATA = window.OWNERSHIP_DATA;
   const DOMAINS = window.LOGO_DOMAINS || {};
+  const LOCAL_LOGOS = window.LOGO_ASSETS || {};
 
   const COLORS = {
     investor: "#ef4444",
@@ -24,7 +25,17 @@
     conglomerate: 24,
     private_company: 22,
     subsidiary: 16,
-    brand: 14,
+    brand: 30,
+  };
+
+  const BRAND_IMAGE_OVERRIDES = {
+    b_pepsi: [
+      "assets/brands/pepsi.png",
+    ],
+    b_coke: [
+      "assets/brands/coca-cola-bottle.png",
+      "https://commons.wikimedia.org/wiki/Special:Redirect/file/Coca-Cola_logo.svg?width=256",
+    ],
   };
 
   // ----- Build lookups -----
@@ -47,24 +58,34 @@
   // Cache: id -> { img: HTMLImageElement | null, failed: bool }
   const logoCache = new Map();
 
+  function logoSourcesFor(id) {
+    const domain = DOMAINS[id];
+    return [
+      ...(LOCAL_LOGOS[id] ? [LOCAL_LOGOS[id].src] : []),
+      ...(BRAND_IMAGE_OVERRIDES[id] || []),
+      ...(domain ? logoSources(domain) : []),
+    ];
+  }
+
   function logoSources(domain) {
+    if (!domain) return [];
     return [
       `https://logo.clearbit.com/${domain}`,
-      `https://www.google.com/s2/favicons?domain=${domain}&sz=128`,
+      `https://www.google.com/s2/favicons?domain=${domain}&sz=256`,
+      `https://icons.duckduckgo.com/ip3/${domain}.ico`,
     ];
   }
 
   function loadLogo(id) {
     if (logoCache.has(id)) return;
-    const domain = DOMAINS[id];
-    if (!domain) {
+    const sources = logoSourcesFor(id);
+    if (sources.length === 0) {
       logoCache.set(id, { img: null, failed: true });
       return;
     }
     const entry = { img: null, failed: false };
     logoCache.set(id, entry);
 
-    const sources = logoSources(domain);
     let i = 0;
     const tryNext = () => {
       if (i >= sources.length) {
@@ -91,6 +112,7 @@
 
   // Debounced reheat — called when logos finish loading after sim has cooled
   let reheatTimer = null;
+  let Graph = null;
   function requestRedraw() {
     if (reheatTimer) return;
     reheatTimer = setTimeout(() => {
@@ -101,12 +123,9 @@
     }, 120);
   }
 
-  // Kick off all logo loads up front (browser will queue these per host)
-  for (const n of DATA.nodes) loadLogo(n.id);
-
   // ----- Initialize force graph -----
   const container = document.getElementById("graph");
-  const Graph = ForceGraph()(container);
+  Graph = ForceGraph()(container);
 
   let highlightNodes = new Set();
   let highlightLinks = new Set();
@@ -166,6 +185,9 @@
     })
     .onBackgroundClick(() => clearSelection())
     .cooldownTime(20000);
+
+  // Kick off logo loads after the graph exists so image onload can redraw immediately.
+  for (const n of DATA.nodes) loadLogo(n.id);
 
   // ----- Force tuning for "bubbles" feel -----
   // Equity links exist visually but barely pull (so investors don't form a nucleus).
@@ -232,48 +254,122 @@
       : "rgba(80,85,95,0.6)";
     ctx.stroke();
 
-    // Logo (clipped to inner circle)
+    // Logo (clipped to inner circle). Brand fallbacks use readable text, not generic icons.
     const cache = logoCache.get(node.id);
-    if (isHighlighted && cache && cache.img) {
-      const img = cache.img;
-      const padR = drawR * 0.82;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(x, y, padR, 0, 2 * Math.PI);
-      ctx.clip();
-      const aspect = img.naturalWidth / img.naturalHeight;
-      let w, h;
-      // Fit inside the inner circle
-      if (aspect >= 1) {
-        w = padR * 1.85;
-        h = w / aspect;
-      } else {
-        h = padR * 1.85;
-        w = h * aspect;
-      }
-      ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
-      ctx.restore();
+    if (isHighlighted && node.type === "brand") {
+      drawBrandContent(node, cache && cache.img, ctx, x, y, drawR, accent);
+    } else if (isHighlighted && cache && cache.img) {
+      drawLogoImage(cache.img, ctx, x, y, drawR);
     } else if (isHighlighted) {
-      // Fallback: initial letter
-      const letter = (node.label || "?").trim().charAt(0).toUpperCase();
-      ctx.fillStyle = accent;
-      ctx.font = `bold ${drawR * 0.95}px -apple-system, BlinkMacSystemFont, sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(letter, x, y);
+      drawTextMark(node, ctx, x, y, drawR, accent);
     }
 
-    // Caption below for important node types (conglomerate / investor / private), at adequate zoom
+    // Caption below company / investor nodes only. Brand names live inside bubbles.
     if (isHighlighted && node.type !== "brand") {
       ctx.fillStyle = "rgba(230,233,239,0.85)";
-      ctx.font = `600 ${Math.max(9, drawR * 0.42)}px -apple-system, sans-serif`;
+      ctx.font = `600 ${Math.max(9, drawR * 0.44)}px -apple-system, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
-      ctx.fillText(node.label, x, y + drawR + 4);
+      drawWrappedLabel(ctx, node.label, x, y + drawR + 4, drawR * 3.3, Math.max(10, drawR * 0.52));
     }
   }
 
   // ----- Helpers -----
+  function drawBrandContent(node, img, ctx, x, y, r, color) {
+    if (img) {
+      drawLogoImage(img, ctx, x, y, r * 1.02);
+    } else {
+      drawBubbleLabel(ctx, node.label, x, y, r * 1.55, r * 0.34, color);
+    }
+  }
+
+  function drawLogoImage(img, ctx, x, y, r) {
+    const padR = r * 0.82;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, padR, 0, 2 * Math.PI);
+    ctx.clip();
+    const aspect = img.naturalWidth / img.naturalHeight;
+    let w, h;
+    if (aspect >= 1) {
+      w = padR * 1.85;
+      h = w / aspect;
+    } else {
+      h = padR * 1.85;
+      w = h * aspect;
+    }
+    ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
+    ctx.restore();
+  }
+
+  function drawTextMark(node, ctx, x, y, r, color) {
+    const mark = getShortMark(node.label);
+    ctx.fillStyle = color;
+    ctx.font = `800 ${Math.max(10, r * 0.62)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(mark, x, y);
+  }
+
+  function drawBubbleLabel(ctx, label, x, y, maxWidth, maxFontSize, color) {
+    const text = String(label || "?").replace(/\([^)]*\)/g, "").trim();
+    const words = text.split(/\s+/).filter(Boolean);
+    const candidates = [];
+    if (words.length > 1) candidates.push(words.slice(0, 2).join(" "));
+    candidates.push(text);
+    candidates.push(getShortMark(text));
+
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    for (const candidate of candidates) {
+      for (let size = maxFontSize; size >= 7; size -= 1) {
+        ctx.font = `800 ${size}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        if (ctx.measureText(candidate).width <= maxWidth) {
+          ctx.fillText(candidate, x, y);
+          ctx.restore();
+          return;
+        }
+      }
+    }
+
+    ctx.font = "800 7px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText(getShortMark(text), x, y);
+    ctx.restore();
+  }
+
+  function getShortMark(label) {
+    const cleaned = String(label || "?")
+      .replace(/\([^)]*\)/g, "")
+      .replace(/[^a-z0-9+&]/gi, " ")
+      .trim();
+    const words = cleaned.split(/\s+/).filter(Boolean);
+    if (words.length === 0) return "?";
+    if (words.length === 1) return words[0].slice(0, 4).toUpperCase();
+    return words.slice(0, 2).map(word => word.charAt(0)).join("").toUpperCase();
+  }
+
+  function drawWrappedLabel(ctx, label, x, y, maxWidth, lineHeight) {
+    const words = String(label).split(/\s+/);
+    const lines = [];
+    let line = "";
+    for (const word of words) {
+      const next = line ? `${line} ${word}` : word;
+      if (ctx.measureText(next).width <= maxWidth || !line) {
+        line = next;
+      } else {
+        lines.push(line);
+        line = word;
+      }
+    }
+    if (line) lines.push(line);
+    for (let i = 0; i < Math.min(lines.length, 2); i += 1) {
+      ctx.fillText(lines[i], x, y + i * lineHeight);
+    }
+  }
+
   function linkId(l) {
     const s = typeof l.source === "object" ? l.source.id : l.source;
     const t = typeof l.target === "object" ? l.target.id : l.target;
@@ -294,6 +390,48 @@
 
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+
+  function buildPanelNodeButton(node, onClick) {
+    const btn = document.createElement("button");
+    btn.className = "node-link node-link-with-thumb";
+    btn.onclick = onClick;
+
+    const thumb = document.createElement("span");
+    thumb.className = "node-thumb";
+    const fallbackMark = getShortMark(node.label);
+
+    const sources = logoSourcesFor(node.id);
+    if (sources.length) {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+      let sourceIndex = 0;
+      img.onerror = () => {
+        sourceIndex += 1;
+        if (sourceIndex < sources.length) {
+          img.src = sources[sourceIndex];
+        } else {
+          img.remove();
+          thumb.classList.add("node-thumb-fallback");
+          thumb.textContent = fallbackMark;
+        }
+      };
+      img.src = sources[sourceIndex];
+      thumb.appendChild(img);
+    } else {
+      thumb.classList.add("node-thumb-fallback");
+      thumb.textContent = fallbackMark;
+    }
+
+    const label = document.createElement("span");
+    label.className = "node-link-label";
+    label.textContent = node.label;
+
+    btn.appendChild(thumb);
+    btn.appendChild(label);
+    return btn;
   }
 
   // ----- Selection / highlight -----
@@ -399,11 +537,7 @@
         const sid = typeof l.source === "object" ? l.source.id : l.source;
         const src = nodeById.get(sid);
         const li = document.createElement("li");
-        const btn = document.createElement("button");
-        btn.className = "node-link";
-        btn.textContent = src.label;
-        btn.onclick = () => selectNode(sid);
-        li.appendChild(btn);
+        li.appendChild(buildPanelNodeButton(src, () => selectNode(sid)));
         if (l.type === "equity") {
           const pct = document.createElement("span");
           pct.className = "pct";
@@ -430,11 +564,7 @@
         const tid = typeof l.target === "object" ? l.target.id : l.target;
         const tgt = nodeById.get(tid);
         const li = document.createElement("li");
-        const btn = document.createElement("button");
-        btn.className = "node-link";
-        btn.textContent = tgt.label;
-        btn.onclick = () => selectNode(tid);
-        li.appendChild(btn);
+        li.appendChild(buildPanelNodeButton(tgt, () => selectNode(tid)));
         if (l.type === "equity") {
           const pct = document.createElement("span");
           pct.className = "pct";
@@ -454,11 +584,7 @@
         const stepNode = nodeById.get(step.id);
         if (!stepNode) continue;
         const li = document.createElement("li");
-        const btn = document.createElement("button");
-        btn.className = "node-link";
-        btn.textContent = stepNode.label;
-        btn.onclick = () => selectNode(stepNode.id);
-        li.appendChild(btn);
+        li.appendChild(buildPanelNodeButton(stepNode, () => selectNode(stepNode.id)));
         if (step.pct) {
           const pct = document.createElement("span");
           pct.className = "pct";
