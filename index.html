@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Who Owns What — Corporate Brand Ownership in America</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="title">
+      <h1>Who Owns What</h1>
+      <p class="tagline">A map of who actually owns the brands you buy.</p>
+    </div>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search a brand (e.g. Oreo, Coca-Cola, CNN)…" autocomplete="off" />
+      <button id="reset" title="Reset view">Reset</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="graph"></div>
+
+    <aside id="panel" class="panel empty">
+      <div class="panel-empty">
+        <h2>Click any node</h2>
+        <p>
+          Tap a brand to trace it up to its parent company — and from there, to the
+          institutional investors that own a slice of nearly every public US corporation.
+        </p>
+
+        <h3>Legend</h3>
+        <ul class="legend">
+          <li><span class="dot dot-investor"></span> Institutional investor</li>
+          <li><span class="dot dot-conglomerate"></span> Public parent company</li>
+          <li><span class="dot dot-private"></span> Private company</li>
+          <li><span class="dot dot-subsidiary"></span> Subsidiary</li>
+          <li><span class="dot dot-brand"></span> Brand</li>
+        </ul>
+
+        <h3>Edges</h3>
+        <ul class="legend">
+          <li><span class="edge edge-equity"></span> Equity stake (dashed)</li>
+          <li><span class="edge edge-subsidiary"></span> Subsidiary</li>
+          <li><span class="edge edge-brand"></span> Owns brand</li>
+        </ul>
+
+        <p class="footnote">
+          Institutional ownership percentages are approximate, drawn from publicly
+          disclosed 13F filings. Illustrative — not investment advice.
+        </p>
+      </div>
+
+      <div class="panel-content" hidden>
+        <h2 id="p-name"></h2>
+        <p id="p-type" class="p-meta"></p>
+        <p id="p-note" class="p-note"></p>
+
+        <section id="p-owners-section" hidden>
+          <h3>Owned / held by</h3>
+          <ul id="p-owners"></ul>
+        </section>
+
+        <section id="p-owns-section" hidden>
+          <h3>Owns</h3>
+          <ul id="p-owns"></ul>
+        </section>
+
+        <section id="p-chain-section" hidden>
+          <h3>Chain to the top</h3>
+          <ol id="p-chain"></ol>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <script src="https://unpkg.com/force-graph@1.43.5/dist/force-graph.min.js"></script>
+  <script src="data.js"></script>
+  <script src="logos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
