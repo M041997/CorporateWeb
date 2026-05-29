@@ -2,6 +2,11 @@
 .vscode/
 .idea/
 node_modules/
+dist/
 *.log
 .env
 .env.local
+
+# Transient logo-cache build artifacts
+assets/logos/.*.headers
+assets/logos/.*.download

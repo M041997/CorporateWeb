@@ -10,10 +10,19 @@ window.OWNERSHIP_DATA = {
     { id: "vanguard", label: "Vanguard", type: "investor", note: "~$8T AUM. Mutual / employee-owned. Holds ~8–10% of most large US public companies." },
     { id: "statestreet", label: "State Street", type: "investor", note: "~$4T AUM. Holds ~3–5% of most large US public companies." },
 
+    // ===== PRIVATE / FAMILY / PE OWNERS =====
+    { id: "mars_family", label: "Mars family", type: "private_company", note: "Family owners of Mars, Incorporated." },
+    { id: "besnier_family", label: "Besnier family", type: "private_company", note: "Family owners behind Lactalis." },
+    { id: "dfa_members", label: "DFA farmer members", type: "private_company", note: "Farmer cooperative members who own Dairy Farmers of America." },
+    { id: "pai_partners", label: "PAI Partners", type: "private_company", note: "Private equity firm; majority owner of Tropicana Brands Group." },
+    { id: "one_rock", label: "One Rock Capital", type: "private_company", note: "Private equity owner connected to BlueTriton / Primo Brands." },
+    { id: "metropoulos", label: "Metropoulos & Co.", type: "private_company", note: "Family-owned investment firm connected to BlueTriton / Primo Brands." },
+
     // ===== BEVERAGES =====
     { id: "cocacola_co", label: "The Coca-Cola Company", type: "conglomerate", ticker: "KO" },
     { id: "pepsico", label: "PepsiCo", type: "conglomerate", ticker: "PEP" },
     { id: "kdp", label: "Keurig Dr Pepper", type: "conglomerate", ticker: "KDP" },
+    { id: "tropicana_group", label: "Tropicana Brands Group", type: "private_company", note: "Formed when PepsiCo sold majority control of Tropicana, Naked Juice, and related juice brands to PAI Partners; PepsiCo retained a minority stake." },
 
     { id: "b_coke", label: "Coca-Cola", type: "brand" },
     { id: "b_sprite", label: "Sprite", type: "brand" },
@@ -40,7 +49,7 @@ window.OWNERSHIP_DATA = {
     { id: "b_aquafina", label: "Aquafina", type: "brand" },
     { id: "b_sodastream", label: "SodaStream", type: "brand" },
     { id: "b_naked", label: "Naked Juice", type: "brand" },
-    { id: "b_tropicana", label: "Tropicana", type: "brand", note: "PepsiCo sold majority stake to PAI Partners in 2022; retains minority interest." },
+    { id: "b_tropicana", label: "Tropicana", type: "brand", note: "Part of Tropicana Brands Group; PepsiCo retained a minority interest after selling majority control to PAI Partners." },
 
     { id: "b_drpepper", label: "Dr Pepper", type: "brand" },
     { id: "b_7up", label: "7UP", type: "brand" },
@@ -54,10 +63,10 @@ window.OWNERSHIP_DATA = {
     { id: "krafth_heinz", label: "Kraft Heinz", type: "conglomerate", ticker: "KHC" },
     { id: "general_mills", label: "General Mills", type: "conglomerate", ticker: "GIS" },
     { id: "hershey", label: "The Hershey Company", type: "conglomerate", ticker: "HSY" },
-    { id: "kellanova", label: "Kellanova", type: "conglomerate", ticker: "K", note: "Snack-focused spin-off of Kellogg's (2023). Mars announced acquisition in 2024." },
+    { id: "kellanova", label: "Kellanova", type: "subsidiary", note: "Snack-focused spin-off of Kellogg's (2023). Acquired by Mars in December 2025." },
     { id: "wk_kellogg", label: "WK Kellogg Co", type: "conglomerate", ticker: "KLG", note: "Cereal-focused spin-off of Kellogg's (2023)." },
     { id: "conagra", label: "Conagra Brands", type: "conglomerate", ticker: "CAG" },
-    { id: "mars", label: "Mars, Incorporated", type: "private_company", note: "Privately held by the Mars family. Not directly owned by institutional investors." },
+    { id: "mars", label: "Mars, Incorporated", type: "private_company", note: "Privately held by the Mars family. Owns Kellanova after the 2025 acquisition." },
 
     { id: "b_oreo", label: "Oreo", type: "brand" },
     { id: "b_cadbury", label: "Cadbury", type: "brand" },
@@ -200,6 +209,11 @@ window.OWNERSHIP_DATA = {
     { id: "b_trumoo", label: "TruMoo", type: "brand" },
     { id: "b_borden", label: "Borden Dairy", type: "brand" },
 
+    { id: "b_stella", label: "Stella", type: "brand" },
+    { id: "b_frigo", label: "Frigo Cheese Heads", type: "brand" },
+    { id: "b_treasurecave", label: "Treasure Cave", type: "brand" },
+    { id: "b_montchevre", label: "Montchevre", type: "brand" },
+
     // ===== MEDIA & NEWS =====
     { id: "comcast", label: "Comcast", type: "conglomerate", ticker: "CMCSA" },
     { id: "nbcuniversal", label: "NBCUniversal", type: "subsidiary" },
@@ -313,9 +327,6 @@ window.OWNERSHIP_DATA = {
     { source: "blackrock", target: "hershey", type: "equity", pct: 8.0 },
     { source: "vanguard", target: "hershey", type: "equity", pct: 9.5 },
 
-    { source: "blackrock", target: "kellanova", type: "equity", pct: 7.8 },
-    { source: "vanguard", target: "kellanova", type: "equity", pct: 8.7 },
-
     { source: "blackrock", target: "wk_kellogg", type: "equity", pct: 6.4 },
     { source: "vanguard", target: "wk_kellogg", type: "equity", pct: 5.9 },
 
@@ -334,6 +345,10 @@ window.OWNERSHIP_DATA = {
 
     { source: "blackrock", target: "danone", type: "equity", pct: 4.9 },
     { source: "vanguard", target: "danone", type: "equity", pct: 2.7 },
+
+    // Saputo is majority family-controlled, so institutional stakes are smaller.
+    { source: "blackrock", target: "saputo", type: "equity", pct: 2.4 },
+    { source: "vanguard", target: "saputo", type: "equity", pct: 1.8 },
 
     // Media
     { source: "blackrock", target: "comcast", type: "equity", pct: 7.8 },
@@ -371,6 +386,16 @@ window.OWNERSHIP_DATA = {
     { source: "blackrock", target: "iheart", type: "equity", pct: 5.0 },
     { source: "vanguard", target: "iheart", type: "equity", pct: 6.5 },
 
+    // ===== PRIVATE / FAMILY / PE OWNER CHAINS =====
+    { source: "mars_family", target: "mars", type: "subsidiary" },
+    { source: "mars", target: "kellanova", type: "subsidiary" },
+    { source: "besnier_family", target: "lactalis", type: "subsidiary" },
+    { source: "dfa_members", target: "dfa", type: "subsidiary" },
+    { source: "pai_partners", target: "tropicana_group", type: "subsidiary" },
+    { source: "pepsico", target: "tropicana_group", type: "equity", pct: 39 },
+    { source: "one_rock", target: "bluetriton", type: "subsidiary" },
+    { source: "metropoulos", target: "bluetriton", type: "subsidiary" },
+
     // ===== COCA-COLA → BRANDS =====
     { source: "cocacola_co", target: "b_coke", type: "owns_brand" },
     { source: "cocacola_co", target: "b_sprite", type: "owns_brand" },
@@ -397,8 +422,10 @@ window.OWNERSHIP_DATA = {
     { source: "pepsico", target: "b_quaker", type: "owns_brand" },
     { source: "pepsico", target: "b_aquafina", type: "owns_brand" },
     { source: "pepsico", target: "b_sodastream", type: "owns_brand" },
-    { source: "pepsico", target: "b_naked", type: "owns_brand" },
-    { source: "pepsico", target: "b_tropicana", type: "owns_brand" },
+
+    // ===== TROPICANA BRANDS GROUP → BRANDS =====
+    { source: "tropicana_group", target: "b_naked", type: "owns_brand" },
+    { source: "tropicana_group", target: "b_tropicana", type: "owns_brand" },
 
     // ===== KDP → BRANDS =====
     { source: "kdp", target: "b_drpepper", type: "owns_brand" },
@@ -551,6 +578,12 @@ window.OWNERSHIP_DATA = {
     { source: "dfa", target: "b_deans", type: "owns_brand" },
     { source: "dfa", target: "b_trumoo", type: "owns_brand" },
     { source: "dfa", target: "b_borden", type: "owns_brand" },
+
+    // ===== SAPUTO → BRANDS (US cheese brands) =====
+    { source: "saputo", target: "b_stella", type: "owns_brand" },
+    { source: "saputo", target: "b_frigo", type: "owns_brand" },
+    { source: "saputo", target: "b_treasurecave", type: "owns_brand" },
+    { source: "saputo", target: "b_montchevre", type: "owns_brand" },
 
     // ===== MEDIA: COMCAST → NBCU → BRANDS =====
     { source: "comcast", target: "nbcuniversal", type: "subsidiary" },

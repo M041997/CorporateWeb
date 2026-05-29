@@ -1074,6 +1074,11 @@ window.LOGO_ASSETS = {
     "label": "Mars, Incorporated",
     "src": "assets/logos/mars-b703ff7b37.png"
   },
+  "metropoulos": {
+    "domain": "metropoulos.com",
+    "label": "Metropoulos & Co.",
+    "src": "assets/logos/metropoulos-0af27b8d30.png"
+  },
   "mondelez": {
     "domain": "mondelezinternational.com",
     "label": "Mondelez International",
@@ -1104,6 +1109,16 @@ window.LOGO_ASSETS = {
     "label": "The New York Times Company",
     "src": "assets/logos/nyt-90198e1923.png"
   },
+  "one_rock": {
+    "domain": "onerock.com",
+    "label": "One Rock Capital",
+    "src": "assets/logos/one_rock-e956e52c40.png"
+  },
+  "pai_partners": {
+    "domain": "paipartners.com",
+    "label": "PAI Partners",
+    "src": "assets/logos/pai_partners-d278a01f37.png"
+  },
   "paramount": {
     "domain": "paramount.com",
     "label": "Paramount Global",
@@ -1133,6 +1148,11 @@ window.LOGO_ASSETS = {
     "domain": "statestreet.com",
     "label": "State Street",
     "src": "assets/logos/statestreet-6015876fbf.png"
+  },
+  "tropicana_group": {
+    "domain": "tropicanabrandsgroup.com",
+    "label": "Tropicana Brands Group",
+    "src": "assets/logos/tropicana_group-95fd1b7654.png"
   },
   "unilever": {
     "domain": "unilever.com",

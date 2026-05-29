@@ -6,11 +6,15 @@ window.LOGO_DOMAINS = {
   blackrock: "blackrock.com",
   vanguard: "vanguard.com",
   statestreet: "statestreet.com",
+  pai_partners: "paipartners.com",
+  one_rock: "onerock.com",
+  metropoulos: "metropoulos.com",
 
   // Beverage conglomerates
   cocacola_co: "coca-colacompany.com",
   pepsico: "pepsico.com",
   kdp: "keurigdrpepper.com",
+  tropicana_group: "tropicanabrandsgroup.com",
 
   // Beverage brands
   b_coke: "coca-cola.com",
@@ -191,6 +195,10 @@ window.LOGO_DOMAINS = {
   b_deans: "deansfoods.com",
   b_trumoo: "trumoo.com",
   b_borden: "bordendairy.com",
+  b_stella: "stellacheese.com",
+  b_frigo: "frigocheeseheads.com",
+  b_treasurecave: "treasurecavecheese.com",
+  b_montchevre: "montchevre.com",
 
   // Media conglomerates
   comcast: "comcastcorporation.com",

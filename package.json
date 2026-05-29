@@ -1,0 +1,11 @@
+{
+  "scripts": {
+    "build": "rm -rf dist && mkdir -p dist && cp index.html app.js data.js logos.js logo-manifest.js styles.css dist/ && cp -R assets dist/assets",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name who-owns-what --commit-dirty=true",
+    "deploy:worker": "npm run build && wrangler deploy",
+    "preview": "npm run build && wrangler pages dev dist"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

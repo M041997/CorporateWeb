@@ -31,8 +31,6 @@ CURATED = {
 def read_nodes():
     data_text = (ROOT / "data.js").read_text(encoding="utf-8")
     nodes = {}
-    for block in re.findall(r"\{[^{}]*id:\s*\"([^\"]+)\"[^{}]*\}", data_text):
-        pass
     for match in re.finditer(r"\{\s*id:\s*\"([^\"]+)\"\s*,\s*label:\s*\"([^\"]+)\"\s*,\s*type:\s*\"([^\"]+)\"", data_text):
         nodes[match.group(1)] = {
             "id": match.group(1),
@@ -117,6 +115,9 @@ def curl_download(node_id, url):
         stderr=subprocess.PIPE,
     )
     if result.returncode != 0 or not tmp.exists() or tmp.stat().st_size < 80:
+        for path in (tmp, header_file):
+            if path.exists():
+                path.unlink()
         return None
 
     headers = header_file.read_text(encoding="utf-8", errors="ignore") if header_file.exists() else ""

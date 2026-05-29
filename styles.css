@@ -1,4 +1,5 @@
 :root {
+  --panel-width: min(390px, 42vw);
   --bg: #0b0d12;
   --bg-panel: #11141b;
   --bg-elev: #181c25;
@@ -58,6 +59,8 @@ header > * { pointer-events: auto; }
 .controls {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 #search {
@@ -74,7 +77,21 @@ header > * { pointer-events: auto; }
 
 #search:focus { border-color: var(--accent); }
 
-#reset {
+#risk-sort {
+  max-width: 180px;
+  padding: 8px 30px 8px 10px;
+  background: var(--bg-elev);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+}
+
+#risk-sort:focus { border-color: var(--accent); }
+
+#reset,
+#risk-index {
   padding: 8px 14px;
   background: var(--bg-elev);
   color: var(--fg);
@@ -85,29 +102,62 @@ header > * { pointer-events: auto; }
   transition: background 120ms;
 }
 
-#reset:hover { background: #232836; }
+#reset:hover,
+#risk-index:hover { background: #232836; }
 
 main {
   position: absolute;
   inset: 0;
-  display: flex;
 }
 
 #graph {
-  flex: 1;
-  position: relative;
+  position: absolute;
+  top: 0;
+  right: var(--panel-width);
+  bottom: 0;
+  left: 0;
 }
 
 #graph canvas { display: block; }
 
 .panel {
-  width: 360px;
-  height: 100%;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9;
+  width: var(--panel-width);
   background: var(--bg-panel);
   border-left: 1px solid var(--border);
   padding: 70px 20px 24px;
   overflow-y: auto;
   font-size: 13px;
+  box-shadow: -18px 0 40px rgba(0, 0, 0, 0.28);
+}
+
+.status {
+  position: fixed;
+  left: 28px;
+  bottom: 28px;
+  z-index: 12;
+  max-width: 420px;
+  padding: 10px 12px;
+  background: rgba(24, 28, 37, 0.94);
+  color: var(--fg-dim);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.status.hidden {
+  display: none;
+}
+
+.status.error {
+  color: #fecaca;
+  border-color: rgba(239, 68, 68, 0.55);
 }
 
 .panel h2 {
@@ -137,6 +187,27 @@ main {
   margin: 0 0 8px;
   color: var(--fg-dim);
   line-height: 1.5;
+}
+
+.owner-label {
+  display: inline-flex;
+  max-width: 100%;
+  margin: 2px 0 12px;
+  padding: 6px 8px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.24);
+  border-radius: 6px;
+  color: var(--fg);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.panel .p-size {
+  margin: 0 0 12px;
+  color: var(--fg);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .panel ul, .panel ol {
@@ -193,6 +264,35 @@ main {
 
 .node-link:hover { color: var(--accent); }
 
+.starter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.starter-button {
+  min-height: 34px;
+  padding: 8px 10px;
+  background: var(--bg-elev);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms, background 120ms, transform 120ms;
+}
+
+.starter-button:hover,
+.starter-button:focus-visible {
+  background: #1d2330;
+  border-color: rgba(245, 158, 11, 0.65);
+  outline: none;
+  transform: translateY(-1px);
+}
+
 .node-link-with-thumb {
   display: inline-flex;
   align-items: center;
@@ -240,6 +340,154 @@ main {
   font-variant-numeric: tabular-nums;
   margin-left: 8px;
   font-size: 12px;
+}
+
+.metric {
+  color: var(--fg-faint);
+  font-variant-numeric: tabular-nums;
+  margin-left: 8px;
+  font-size: 12px;
+}
+
+.health-list {
+  display: grid;
+  gap: 8px;
+}
+
+.health-card {
+  padding: 10px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 6px;
+}
+
+.health-card.health-high { border-left-color: #ef4444; }
+.health-card.health-watch { border-left-color: #f59e0b; }
+.health-card.health-note { border-left-color: #3b82f6; }
+
+.health-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.health-title strong {
+  min-width: 0;
+  font-size: 12px;
+}
+
+.health-badge {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.health-high .health-badge {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+.health-note .health-badge {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+}
+
+.health-card p {
+  margin: 0;
+  color: var(--fg-dim);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.health-source {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--accent);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.health-source:hover { text-decoration: underline; }
+
+.risk-row {
+  align-items: flex-start;
+}
+
+.risk-row-main {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.risk-row-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.risk-owner {
+  color: var(--fg-faint);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.risk-sources {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.risk-sources a {
+  color: var(--accent);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.risk-sources a:hover { text-decoration: underline; }
+
+.risk-chip {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.risk-chip.high {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+.risk-chip.note {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+}
+
+.health-empty {
+  margin: 0;
+  color: var(--fg-faint);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.health-footnote {
+  margin: 8px 0 0;
+  color: var(--fg-faint);
+  font-size: 11px;
+  line-height: 1.45;
 }
 
 .legend {
@@ -294,7 +542,15 @@ main {
   margin: 6px 0 0;
 }
 
+.search-summary {
+  margin: 8px 0 16px;
+  color: var(--fg-dim);
+  line-height: 1.5;
+}
+
 @media (max-width: 900px) {
+  :root { --panel-width: 280px; }
   .panel { width: 280px; }
-  #search { width: 220px; }
+  #search { width: 180px; }
+  #risk-sort { display: none; }
 }

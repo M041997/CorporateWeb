@@ -14,12 +14,21 @@
     </div>
     <div class="controls">
       <input id="search" type="search" placeholder="Search a brand (e.g. Oreo, Coca-Cola, CNN)…" autocomplete="off" />
+      <select id="risk-sort" title="Sort health signals">
+        <option value="overall">Overall chemical risk</option>
+        <option value="cancer">Cancer signals</option>
+        <option value="heavyMetals">Heavy metals</option>
+        <option value="acrylamide">Acrylamide</option>
+        <option value="sugaryDrinkDisease">Disease links</option>
+      </select>
+      <button id="risk-index" title="Show sorted health-signal index">Risk index</button>
       <button id="reset" title="Reset view">Reset</button>
     </div>
   </header>
 
   <main>
     <div id="graph"></div>
+    <div id="status" class="status">Loading ownership map…</div>
 
     <aside id="panel" class="panel empty">
       <div class="panel-empty">
@@ -28,6 +37,16 @@
           Tap a brand to trace it up to its parent company — and from there, to the
           institutional investors that own a slice of nearly every public US corporation.
         </p>
+
+        <h3>Start with</h3>
+        <div class="starter-grid">
+          <button class="starter-button" data-start-node="b_oreo">Oreo</button>
+          <button class="starter-button" data-start-node="b_tide">Tide</button>
+          <button class="starter-button" data-start-node="m_cnn">CNN</button>
+          <button class="starter-button" data-start-node="b_coke">Coca-Cola</button>
+          <button class="starter-button" data-start-node="m_disneyplus">Disney+</button>
+          <button class="starter-button" data-start-node="b_dove">Dove</button>
+        </div>
 
         <h3>Legend</h3>
         <ul class="legend">
@@ -47,14 +66,23 @@
 
         <p class="footnote">
           Institutional ownership percentages are approximate, drawn from publicly
-          disclosed 13F filings. Illustrative — not investment advice.
+          disclosed 13F filings. Parent-company bubble size is scaled by approximate
+          annual revenue and number of owned / connected brands. Illustrative — not
+          investment advice.
         </p>
       </div>
 
       <div class="panel-content" hidden>
         <h2 id="p-name"></h2>
         <p id="p-type" class="p-meta"></p>
+        <p id="p-owner-label" class="owner-label"></p>
         <p id="p-note" class="p-note"></p>
+        <p id="p-size" class="p-size"></p>
+
+        <section id="p-health-section" hidden>
+          <h3>Health signals</h3>
+          <div id="p-health"></div>
+        </section>
 
         <section id="p-owners-section" hidden>
           <h3>Owned / held by</h3>
@@ -74,7 +102,7 @@
     </aside>
   </main>
 
-  <script src="https://unpkg.com/force-graph@1.43.5/dist/force-graph.min.js"></script>
+  <script src="assets/vendor/force-graph.min.js"></script>
   <script src="data.js"></script>
   <script src="logos.js"></script>
   <script src="logo-manifest.js"></script>
