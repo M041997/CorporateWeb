@@ -1,8 +1,15 @@
 (() => {
-  const DATA = window.OWNERSHIP_DATA;
+  const DATASETS = {
+    brands: window.OWNERSHIP_DATA,
+    realty: window.REALTY_DATA,
+  };
+  let activeMode = "brands";
+  let DATA = DATASETS[activeMode];
   const DOMAINS = window.LOGO_DOMAINS || {};
   const LOCAL_LOGOS = window.LOGO_ASSETS || {};
   const statusEl = document.getElementById("status");
+  const titleEl = document.querySelector(".title h1");
+  const taglineEl = document.querySelector(".title .tagline");
 
   const COLORS = {
     investor: "#ef4444",
@@ -10,6 +17,12 @@
     private_company: "#a855f7",
     subsidiary: "#8b5cf6",
     brand: "#cbd5e1",
+    land_base: "#f59e0b",
+    public_owner: "#14b8a6",
+    agency: "#38bdf8",
+    private_owner: "#f97316",
+    land_use: "#84cc16",
+    real_estate: "#fb7185",
   };
 
   const TYPE_LABEL = {
@@ -18,6 +31,12 @@
     private_company: "Private company",
     subsidiary: "Subsidiary",
     brand: "Brand",
+    land_base: "National land base",
+    public_owner: "Public / trust owner",
+    agency: "Land-management agency",
+    private_owner: "Large private owner example",
+    land_use: "Private land-use category",
+    real_estate: "Private ownership class",
   };
 
   // Bubble radii (pixels in graph space)
@@ -27,6 +46,12 @@
     private_company: 22,
     subsidiary: 16,
     brand: 30,
+    land_base: 62,
+    public_owner: 38,
+    agency: 28,
+    private_owner: 24,
+    land_use: 26,
+    real_estate: 44,
   };
 
   // Approximate annual revenue in billions USD for visual scale only.
@@ -193,24 +218,34 @@
   }
 
   // ----- Build lookups -----
-  const nodeById = new Map();
-  for (const n of DATA.nodes) nodeById.set(n.id, n);
+  let nodeById = new Map();
+  let inEdges = new Map();
+  let outEdges = new Map();
+  let maxConnectionScore = 1;
+  buildLookups();
 
-  const inEdges = new Map();
-  const outEdges = new Map();
-  for (const n of DATA.nodes) {
-    inEdges.set(n.id, []);
-    outEdges.set(n.id, []);
-  }
-  for (const l of DATA.links) {
-    outEdges.get(l.source).push(l);
-    inEdges.get(l.target).push(l);
-  }
+  function buildLookups() {
+    nodeById = new Map();
+    for (const n of DATA.nodes) nodeById.set(n.id, n);
 
-  const maxConnectionScore = Math.max(
-    1,
-    ...DATA.nodes.map(n => connectionScore(n.id))
-  );
+    inEdges = new Map();
+    outEdges = new Map();
+    for (const n of DATA.nodes) {
+      inEdges.set(n.id, []);
+      outEdges.set(n.id, []);
+    }
+    for (const l of DATA.links) {
+      if (!outEdges.has(l.source)) outEdges.set(l.source, []);
+      if (!inEdges.has(l.target)) inEdges.set(l.target, []);
+      outEdges.get(l.source).push(l);
+      inEdges.get(l.target).push(l);
+    }
+
+    maxConnectionScore = Math.max(
+      1,
+      ...DATA.nodes.map(n => connectionScore(n.id))
+    );
+  }
 
   // ----- Logo loading -----
   // For each node with a domain, try Clearbit first, then Google favicons.
@@ -325,11 +360,13 @@
     .linkWidth(l => {
       const id = linkId(l);
       const highlighted = highlightLinks.has(id);
+      if (l.type === "land_share") return highlighted ? 3.2 : 1.8;
+      if (l.type === "example") return highlighted ? 1.6 : 0.7;
       if (l.type === "equity") return highlighted ? 1.6 : 0.4;
       if (l.type === "subsidiary") return highlighted ? 3 : 1.8;
       return highlighted ? 1.6 : 0.7;
     })
-    .linkLineDash(l => (l.type === "equity" ? [2, 4] : null))
+    .linkLineDash(l => (l.type === "equity" || l.type === "example" ? [2, 4] : null))
     .linkDirectionalParticles(l => (highlightLinks.has(linkId(l)) ? 2 : 0))
     .linkDirectionalParticleWidth(2)
     .linkDirectionalParticleColor(l => linkHighlightColor(l))
@@ -340,7 +377,7 @@
     .onNodeClick(node => {
       selectNode(node.id);
       Graph.centerAt(node.x, node.y, 600);
-      Graph.zoom(node.type === "investor" ? 1.0 : node.type === "brand" ? 1.7 : 1.25, 600);
+      Graph.zoom(zoomForNode(node), 600);
     })
     .onBackgroundClick(() => clearSelection())
     .cooldownTime(20000);
@@ -351,29 +388,42 @@
   // ----- Force tuning for "bubbles" feel -----
   // Equity links exist visually but barely pull (so investors don't form a nucleus).
   // Brand/subsidiary links pull moderately so each parent has its own loose cluster.
-  Graph.d3Force("charge").strength(n => {
-    if (n.type === "investor") return -520;
-    if (n.type === "brand") return -260;
-    return -460;
-  });
-  Graph.d3Force("link")
-    .distance(l => {
-      if (l.type === "equity") return 420;
-      if (l.type === "subsidiary") return 150;
-      return 150;
-    })
-    .strength(l => {
-      if (l.type === "equity") return 0.012;
-      if (l.type === "subsidiary") return 0.18;
-      return 0.14;
-    });
-  if (window.d3 && typeof window.d3.forceCollide === "function") {
-    Graph.d3Force("collision", window.d3.forceCollide(n => radiusForNode(n) + 22).strength(1).iterations(4));
-  }
-  Graph.d3VelocityDecay(0.28);
+  configureForces();
 
   setTimeout(() => Graph.zoomToFit(800, 80), 1500);
   setTimeout(() => hideStatus(), 1800);
+
+  function configureForces() {
+    Graph.d3Force("charge").strength(n => {
+      if (activeMode === "realty") {
+        if (n.type === "land_base") return -760;
+        if (n.type === "private_owner") return -230;
+        return -430;
+      }
+      if (n.type === "investor") return -520;
+      if (n.type === "brand") return -260;
+      return -460;
+    });
+    Graph.d3Force("link")
+      .distance(l => {
+        if (l.type === "equity") return 420;
+        if (l.type === "land_share") return 170;
+        if (l.type === "example") return 230;
+        if (l.type === "subsidiary") return 150;
+        return 150;
+      })
+      .strength(l => {
+        if (l.type === "equity") return 0.012;
+        if (l.type === "land_share") return 0.18;
+        if (l.type === "example") return 0.055;
+        if (l.type === "subsidiary") return 0.18;
+        return 0.14;
+      });
+    if (window.d3 && typeof window.d3.forceCollide === "function") {
+      Graph.d3Force("collision", window.d3.forceCollide(n => radiusForNode(n) + 22).strength(1).iterations(4));
+    }
+    Graph.d3VelocityDecay(0.28);
+  }
 
   // ----- Bubble drawing -----
   function drawBubble(node, ctx) {
@@ -443,6 +493,9 @@
 
   // ----- Helpers -----
   function radiusForNode(node) {
+    if (activeMode === "realty" && Number.isFinite(node.acres)) {
+      return radiusForAcres(node.acres, node.type) + radiusForConnections(node.id) * 0.45;
+    }
     const connectionBoost = radiusForConnections(node.id);
     if (node.type === "conglomerate" || node.type === "private_company") {
       return radiusForRevenue(SIZE_METRIC[node.id] && SIZE_METRIC[node.id].revenue) + connectionBoost;
@@ -454,6 +507,13 @@
       return Math.min(78, RADIUS.investor + connectionBoost * 2.2);
     }
     return RADIUS[node.type] || 14;
+  }
+
+  function radiusForAcres(acres, type) {
+    if (type === "land_base") return 72;
+    const min = type === "private_owner" ? 18 : 24;
+    const max = type === "real_estate" || type === "public_owner" ? 58 : 42;
+    return Math.max(min, Math.min(max, 12 + Math.log10(acres + 1) * 13));
   }
 
   function radiusForRevenue(revenue) {
@@ -476,10 +536,17 @@
   }
 
   function sizeValue(id) {
+    const node = nodeById.get(id);
+    if (node && Number.isFinite(node.acres)) return node.acres;
     return (SIZE_METRIC[id] && SIZE_METRIC[id].revenue) || 0;
   }
 
   function sizeLabel(node) {
+    if (Number.isFinite(node.acres)) {
+      const total = DATA.meta && DATA.meta.totalAcres;
+      const pct = total ? ` · ${formatPct(node.acres / total * 100)} of U.S. land` : "";
+      return `Approx. acres: ${formatAcres(node.acres)}${pct}`;
+    }
     const metric = SIZE_METRIC[node.id];
     if (!metric) return "";
     return `Approx. annual ${metric.label}: $${formatBillions(metric.revenue)}`;
@@ -487,6 +554,18 @@
 
   function formatBillions(value) {
     return value >= 10 ? `${Math.round(value)}B` : `${value.toFixed(value >= 1 ? 1 : 2)}B`;
+  }
+
+  function formatAcres(value) {
+    if (value >= 1000) return `${(value / 1000).toFixed(value >= 10000 ? 0 : 2)}B acres`;
+    if (value >= 1) return `${value.toFixed(value >= 10 ? 0 : value >= 2 ? 1 : 2)}M acres`;
+    return `${Math.round(value * 1000).toLocaleString()}K acres`;
+  }
+
+  function formatPct(value) {
+    if (value >= 10) return `${value.toFixed(1)}%`;
+    if (value >= 1) return `${value.toFixed(2)}%`;
+    return `${value.toFixed(3)}%`;
   }
 
   function showStatus(message, isError = false) {
@@ -603,12 +682,16 @@
   }
 
   function linkBaseColor(l) {
+    if (l.type === "land_share") return "rgba(20,184,166,0.42)";
+    if (l.type === "example") return "rgba(249,115,22,0.3)";
     if (l.type === "equity") return "rgba(239,68,68,0.22)";
     if (l.type === "subsidiary") return "rgba(168,85,247,0.55)";
     return "rgba(155,160,170,0.22)";
   }
 
   function linkHighlightColor(l) {
+    if (l.type === "land_share") return "#14b8a6";
+    if (l.type === "example") return "#f97316";
     if (l.type === "equity") return "#ef4444";
     if (l.type === "subsidiary") return "#a855f7";
     return "#f59e0b";
@@ -709,7 +792,7 @@
       });
       if (!parentLink) break;
       const sid = typeof parentLink.source === "object" ? parentLink.source.id : parentLink.source;
-      chain.push({ id: sid, via: linkId(parentLink), type: parentLink.type });
+      chain.push({ id: sid, via: linkId(parentLink), type: parentLink.type, pct: parentLink.pct });
       visited.add(sid);
       cur = sid;
     }
@@ -742,8 +825,96 @@
 
   function showEmptyPanel() {
     panelEl.classList.add("empty");
+    renderEmptyPanel();
     emptyEl.hidden = false;
     contentEl.hidden = true;
+  }
+
+  function renderEmptyPanel() {
+    if (activeMode === "realty") {
+      emptyEl.innerHTML = `
+        <h2>Click any node</h2>
+        <p>Tap a land class, agency, or owner example to see approximate acres and percent of the U.S. land base.</p>
+
+        <h3>Start with</h3>
+        <div class="starter-grid">
+          <button class="starter-button" data-start-node="weyerhaeuser">Weyerhaeuser</button>
+          <button class="starter-button" data-start-node="kroenke">Stan Kroenke</button>
+          <button class="starter-button" data-start-node="emmerson">Sierra Pacific</button>
+          <button class="starter-button" data-start-node="john_malone">John Malone</button>
+          <button class="starter-button" data-start-node="blm">BLM</button>
+        </div>
+
+        <h3>Legend</h3>
+        <ul class="legend">
+          <li><span class="dot dot-land"></span> National / land-use category</li>
+          <li><span class="dot dot-public"></span> Public or trust owner</li>
+          <li><span class="dot dot-agency"></span> Federal agency</li>
+          <li><span class="dot dot-realestate"></span> Private owner example</li>
+        </ul>
+
+        <h3>Edges</h3>
+        <ul class="legend">
+          <li><span class="edge edge-subsidiary"></span> Share of parent category</li>
+          <li><span class="edge edge-equity"></span> Example owner, not additive</li>
+        </ul>
+
+        <p class="footnote">${escapeHtml(DATA.meta && DATA.meta.footnote || "")}</p>
+        <p class="footnote">Sources: ${sourceLinksHtml()}</p>
+      `;
+      bindStarterButtons();
+      return;
+    }
+
+    emptyEl.innerHTML = `
+      <h2>Click any node</h2>
+      <p>
+        Tap a brand to trace it up to its parent company — and from there, to the
+        institutional investors that own a slice of nearly every public US corporation.
+      </p>
+
+      <h3>Start with</h3>
+      <div class="starter-grid">
+        <button class="starter-button" data-start-node="b_oreo">Oreo</button>
+        <button class="starter-button" data-start-node="b_tide">Tide</button>
+        <button class="starter-button" data-start-node="m_cnn">CNN</button>
+        <button class="starter-button" data-start-node="b_coke">Coca-Cola</button>
+        <button class="starter-button" data-start-node="m_disneyplus">Disney+</button>
+        <button class="starter-button" data-start-node="b_dove">Dove</button>
+      </div>
+
+      <h3>Legend</h3>
+      <ul class="legend">
+        <li><span class="dot dot-investor"></span> Institutional investor</li>
+        <li><span class="dot dot-conglomerate"></span> Public parent company</li>
+        <li><span class="dot dot-private"></span> Private company</li>
+        <li><span class="dot dot-subsidiary"></span> Subsidiary</li>
+        <li><span class="dot dot-brand"></span> Brand</li>
+      </ul>
+
+      <h3>Edges</h3>
+      <ul class="legend">
+        <li><span class="edge edge-equity"></span> Equity stake (dashed)</li>
+        <li><span class="edge edge-subsidiary"></span> Subsidiary</li>
+        <li><span class="edge edge-brand"></span> Owns brand</li>
+      </ul>
+
+      <p class="footnote">
+        Institutional ownership percentages are approximate, drawn from publicly
+        disclosed 13F filings. Parent-company bubble size is scaled by approximate
+        annual revenue and number of owned / connected brands. Illustrative — not
+        investment advice.
+      </p>
+    `;
+    bindStarterButtons();
+  }
+
+  function sourceLinksHtml() {
+    const sources = DATA.meta && DATA.meta.sources;
+    if (!Array.isArray(sources) || !sources.length) return "see dataset notes";
+    return sources
+      .map(source => `<a class="health-source" href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.label)}</a>`)
+      .join(" · ");
   }
 
   function renderPanel(id, chain) {
@@ -765,7 +936,12 @@
     const sizeText = sizeLabel(node);
     sizeEl.textContent = sizeText;
     sizeEl.style.display = sizeText ? "block" : "none";
-    renderHealthSignals(node);
+    if (activeMode === "brands") {
+      renderHealthSignals(node);
+    } else {
+      healthSection.hidden = true;
+      healthEl.innerHTML = "";
+    }
 
     const incoming = sortedLinks(inEdges.get(id) || [], "source");
     if (incoming.length) {
@@ -777,7 +953,7 @@
         const src = nodeById.get(sid);
         const li = document.createElement("li");
         li.appendChild(buildPanelNodeButton(src, () => selectNode(sid)));
-        if (l.type === "equity") {
+        if (Number.isFinite(l.pct)) {
           const pct = document.createElement("span");
           pct.className = "pct";
           pct.textContent = "~" + l.pct + "%";
@@ -787,6 +963,12 @@
           tag.className = "pct";
           tag.style.color = "#a855f7";
           tag.textContent = "subsidiary";
+          li.appendChild(tag);
+        } else if (l.type === "example") {
+          const tag = document.createElement("span");
+          tag.className = "pct";
+          tag.style.color = "#f97316";
+          tag.textContent = "example";
           li.appendChild(tag);
         }
         appendMetric(li, src);
@@ -806,11 +988,17 @@
         const tgt = nodeById.get(tid);
         const li = document.createElement("li");
         li.appendChild(buildPanelNodeButton(tgt, () => selectNode(tid)));
-        if (l.type === "equity") {
+        if (Number.isFinite(l.pct)) {
           const pct = document.createElement("span");
           pct.className = "pct";
           pct.textContent = "~" + l.pct + "%";
           li.appendChild(pct);
+        } else if (l.type === "example") {
+          const tag = document.createElement("span");
+          tag.className = "pct";
+          tag.style.color = "#f97316";
+          tag.textContent = "example";
+          li.appendChild(tag);
         }
         appendMetric(li, tgt);
         ownsList.appendChild(li);
@@ -827,7 +1015,7 @@
         if (!stepNode) continue;
         const li = document.createElement("li");
         li.appendChild(buildPanelNodeButton(stepNode, () => selectNode(stepNode.id)));
-        if (step.pct) {
+        if (Number.isFinite(step.pct)) {
           const pct = document.createElement("span");
           pct.className = "pct";
           pct.textContent = "~" + step.pct + "%";
@@ -958,6 +1146,18 @@
   }
 
   function ownershipLabelFor(node) {
+    if (activeMode === "realty") {
+      if (node.id === "us_land") return "Baseline for percent-of-America calculations";
+      if (Number.isFinite(node.acres)) {
+        const total = DATA.meta && DATA.meta.totalAcres;
+        const share = total ? `${formatPct(node.acres / total * 100)} of U.S. land` : "land ownership snapshot";
+        const path = ownershipPathFor(node.id);
+        if (path.length) return `${share} · under ${path.map(item => item.label).join(" → ")}`;
+        return share;
+      }
+      return "";
+    }
+
     if (node.type === "brand" || node.type === "subsidiary") {
       const path = ownershipPathFor(node.id);
       if (!path.length) return "";
@@ -1011,6 +1211,13 @@
   }
 
   function appendMetric(li, node) {
+    if (Number.isFinite(node.acres)) {
+      const span = document.createElement("span");
+      span.className = "metric";
+      span.textContent = formatAcres(node.acres);
+      li.appendChild(span);
+      return;
+    }
     const metric = SIZE_METRIC[node.id];
     if (!metric) return;
     const span = document.createElement("span");
@@ -1172,7 +1379,7 @@
       const li = document.createElement("li");
       li.appendChild(buildPanelNodeButton(match, () => {
         searchEl.value = match.label;
-        focusNode(match.id, match.type === "investor" ? 1.0 : match.type === "brand" ? 1.7 : 1.25);
+        focusNode(match.id, zoomForNode(match));
       }));
       appendMetric(li, match);
       ownsList.appendChild(li);
@@ -1208,7 +1415,7 @@
       return;
     }
     if (matches.length === 1 || matches[0].label.toLowerCase() === q) {
-      focusNode(matches[0].id, matches[0].type === "investor" ? 1.0 : matches[0].type === "brand" ? 1.7 : 1.25);
+      focusNode(matches[0].id, zoomForNode(matches[0]));
       return;
     }
     highlightNodes = new Set(matches.map(m => m.id));
@@ -1224,28 +1431,82 @@
                  || DATA.nodes.find(n => n.label.toLowerCase().startsWith(q))
                  || DATA.nodes.find(n => searchableNodeText(n).includes(q));
       if (match) {
-        focusNode(match.id, 2.0);
+        focusNode(match.id, zoomForNode(match));
       }
     }
   });
 
-  for (const button of document.querySelectorAll("[data-start-node]")) {
-    button.addEventListener("click", () => {
-      const id = button.getAttribute("data-start-node");
-      const node = nodeById.get(id);
-      if (!node) return;
-      searchEl.value = node.label;
-      focusNode(id, node.type === "investor" ? 1.0 : node.type === "brand" ? 1.7 : 1.25);
-    });
+  function bindStarterButtons() {
+    for (const button of document.querySelectorAll("[data-start-node]")) {
+      button.addEventListener("click", () => {
+        const id = button.getAttribute("data-start-node");
+        const node = nodeById.get(id);
+        if (!node) return;
+        searchEl.value = node.label;
+        focusNode(id, zoomForNode(node));
+      });
+    }
   }
+  bindStarterButtons();
 
   document.getElementById("reset").addEventListener("click", () => {
     searchEl.value = "";
     clearSelection();
   });
 
+  for (const button of document.querySelectorAll("[data-map-mode]")) {
+    button.addEventListener("click", () => setDatasetMode(button.getAttribute("data-map-mode")));
+  }
+
+  function setDatasetMode(mode) {
+    if (!DATASETS[mode] || mode === activeMode) return;
+    activeMode = mode;
+    DATA = DATASETS[mode];
+    buildLookups();
+    highlightNodes = new Set();
+    highlightLinks = new Set();
+    hoveredNode = null;
+    searchEl.value = "";
+
+    for (const n of DATA.nodes) loadLogo(n.id);
+    Graph.graphData({
+      nodes: DATA.nodes.map(n => ({ ...n })),
+      links: DATA.links.map(l => ({ ...l })),
+    });
+    configureForces();
+    updateChromeForMode();
+    showEmptyPanel();
+    requestRedraw();
+    setTimeout(() => Graph.zoomToFit(700, 80), 200);
+  }
+
+  function updateChromeForMode() {
+    const meta = DATA.meta || {};
+    if (titleEl) titleEl.textContent = meta.title || "Who Owns What";
+    if (taglineEl) taglineEl.textContent = meta.tagline || "A map of who actually owns the brands you buy.";
+    searchEl.placeholder = meta.searchPlaceholder || "Search a brand (e.g. Oreo, Coca-Cola, CNN)…";
+    const realty = activeMode === "realty";
+    riskSortEl.style.display = realty ? "none" : "";
+    riskIndexButton.style.display = realty ? "none" : "";
+    for (const button of document.querySelectorAll("[data-map-mode]")) {
+      button.classList.toggle("active", button.getAttribute("data-map-mode") === activeMode);
+    }
+  }
+
+  function zoomForNode(node) {
+    if (activeMode === "realty") {
+      if (node.type === "land_base") return 0.9;
+      if (node.type === "private_owner") return 1.8;
+      return 1.25;
+    }
+    return node.type === "investor" ? 1.0 : node.type === "brand" ? 1.7 : 1.25;
+  }
+
   function searchableNodeText(node) {
     const parts = [node.label, node.note || "", node.ticker || "", TYPE_LABEL[node.type] || ""];
+    if (Number.isFinite(node.acres)) {
+      parts.push(formatAcres(node.acres), String(node.acres), "acres", "land realty real estate");
+    }
     const direct = HEALTH_RISK_BY_NODE[node.id] || [];
     for (const riskId of direct) {
       const signal = HEALTH_SIGNAL_LIBRARY[riskId];
@@ -1259,5 +1520,7 @@
     Graph.width(container.clientWidth).height(container.clientHeight);
   }
   window.addEventListener("resize", resize);
+  updateChromeForMode();
+  renderEmptyPanel();
   resize();
 })();

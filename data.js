@@ -667,3 +667,81 @@ window.OWNERSHIP_DATA = {
     { source: "iheart", target: "m_iheartstations", type: "owns_brand" },
   ],
 };
+
+// Realty / land ownership snapshot.
+// Acres are approximate, mostly in millions. Shares use the ERS 2012 ownership table
+// baseline of ~2.260 billion acres so the "percent of America" math stays legible.
+window.REALTY_DATA = {
+  meta: {
+    title: "Who Owns America",
+    tagline: "Named landholders, companies, agencies, and ownership accounts.",
+    searchPlaceholder: "Search owners (e.g. Weyerhaeuser, Kroenke, Malone, BLM)...",
+    totalAcres: 2260,
+    footnote: "Named private-owner rankings use 2026 Land Report reporting where available. Corporate timberland accounts use company disclosures and timberland-owner rankings. National context uses USDA ERS 2012 ownership data: private ~60%, federal ~28%, state/local ~8%, American Indian trust land just under 3%. Named private/corporate examples do not add up to the national private total.",
+    sources: [
+      { label: "USDA ERS Major Land Uses", url: "https://ers.usda.gov/sites/default/files/_laserfiche/publications/84880/EIB-178.pdf" },
+      { label: "CRS Federal Land Ownership", url: "https://www.congress.gov/crs-product/R42346" },
+      { label: "2026 Land Report 100", url: "https://landreport.com/the-land-report-unveils-americas-100-largest-landowners-for-2026" },
+      { label: "Weyerhaeuser timberlands", url: "https://www.weyerhaeuser.com/company/our-businesses/timberlands/" },
+      { label: "Forisk timberland rankings", url: "https://timberharvesting.com/weyerhaeuser-tops-forisk-timberlands-list/" },
+    ],
+  },
+  nodes: [
+    { id: "us_land", label: "U.S. land base", type: "land_base", acres: 2260, note: "Total U.S. land area baseline in the 2012 USDA ERS ownership table: about 2.260 billion acres." },
+
+    { id: "private_land", label: "All private land (context)", type: "real_estate", acres: 1365, note: "Context bucket only: private land, excluding American Indian trust land, totaled more than 1.3 billion acres in the 2012 ERS ownership table." },
+    { id: "federal_government", label: "Federal government", type: "public_owner", acres: 644, note: "The federal government owns approximately 28% of the U.S. land base, heavily concentrated in the West and Alaska." },
+    { id: "state_local", label: "State + local governments", type: "public_owner", acres: 189, note: "State and local governments own land for forests, parks, wildlife areas, roads, schools, institutions, and other public purposes." },
+    { id: "tribal_trust", label: "American Indian trust land", type: "public_owner", acres: 63, note: "Land managed by the Bureau of Indian Affairs in trust for tribes and individuals; beneficial ownership is held by tribes or individuals." },
+
+    { id: "private_cropland", label: "Private cropland", type: "land_use", acres: 386 },
+    { id: "private_pasture_range", label: "Private pasture + range", type: "land_use", acres: 415 },
+    { id: "private_forest", label: "Private forestland", type: "land_use", acres: 363 },
+    { id: "private_other", label: "Private special / urban / misc.", type: "land_use", acres: 190, note: "Includes private special-use, urban, rural residential, and miscellaneous land categories in the ERS table." },
+
+    { id: "blm", label: "Bureau of Land Management", type: "agency", acres: 244.4 },
+    { id: "forest_service", label: "U.S. Forest Service", type: "agency", acres: 192.9 },
+    { id: "fish_wildlife", label: "Fish & Wildlife Service", type: "agency", acres: 89.2 },
+    { id: "national_parks", label: "National Park Service", type: "agency", acres: 79.9 },
+    { id: "other_federal", label: "Other federal agencies", type: "agency", acres: 37.6, note: "Residual against the ERS federal total; agency datasets vary by year and definition." },
+
+    { id: "weyerhaeuser", label: "Weyerhaeuser Co.", type: "private_owner", acres: 10.4, note: "Public timberland REIT; company disclosures describe roughly 10.4 million U.S. acres owned or controlled." },
+    { id: "kroenke", label: "Stan Kroenke / Kroenke Ranches", type: "private_owner", acres: 2.7, note: "Reported by Land Report as America's largest private landowner in 2026 after the Singleton Ranches purchase." },
+    { id: "emmerson", label: "Emmerson family / Sierra Pacific", type: "private_owner", acres: 2.44, note: "Sierra Pacific Industries timberland holdings in California, Oregon, and Washington." },
+    { id: "green_diamond", label: "Green Diamond / Reed family", type: "private_owner", acres: 2.24, note: "Large private timberland account associated with the Reed family and Green Diamond Resource Company." },
+    { id: "john_malone", label: "John Malone", type: "private_owner", acres: 2.2, note: "Liberty Media chairman emeritus; long-running top private landowner." },
+    { id: "potlatchdeltic", label: "PotlatchDeltic", type: "private_owner", acres: 2.12, note: "Public timberland REIT; major U.S. timberland owner." },
+    { id: "rayonier", label: "Rayonier", type: "private_owner", acres: 2.06, note: "Public timberland REIT with U.S. timberland holdings." },
+    { id: "ted_turner", label: "Ted Turner / Turner Enterprises", type: "private_owner", acres: 2.0, note: "Private ranch and conservation land portfolio across several U.S. states." },
+    { id: "reed_family", label: "Reed family legacy holdings", type: "private_owner", acres: 1.66, note: "Land Report private-landowner ranking example; related timberland interests overlap with Green Diamond reporting depending on source." },
+    { id: "bill_gates_farmland", label: "Bill Gates farmland", type: "private_owner", acres: 0.269, note: "Often cited as the largest private U.S. farmland owner; this is farmland acreage, not total U.S. landholding rank." },
+  ],
+  links: [
+    { source: "us_land", target: "private_land", type: "land_share", pct: 60.4 },
+    { source: "us_land", target: "federal_government", type: "land_share", pct: 28.5 },
+    { source: "us_land", target: "state_local", type: "land_share", pct: 8.4 },
+    { source: "us_land", target: "tribal_trust", type: "land_share", pct: 2.8 },
+
+    { source: "private_land", target: "private_cropland", type: "land_share", pct: 28.5 },
+    { source: "private_land", target: "private_pasture_range", type: "land_share", pct: 30.6 },
+    { source: "private_land", target: "private_forest", type: "land_share", pct: 26.8 },
+    { source: "private_land", target: "private_other", type: "land_share", pct: 14.0 },
+
+    { source: "federal_government", target: "blm", type: "land_share", pct: 37.9 },
+    { source: "federal_government", target: "forest_service", type: "land_share", pct: 29.9 },
+    { source: "federal_government", target: "fish_wildlife", type: "land_share", pct: 13.9 },
+    { source: "federal_government", target: "national_parks", type: "land_share", pct: 12.4 },
+    { source: "federal_government", target: "other_federal", type: "land_share", pct: 5.8 },
+
+    { source: "us_land", target: "weyerhaeuser", type: "example" },
+    { source: "us_land", target: "kroenke", type: "example" },
+    { source: "us_land", target: "emmerson", type: "example" },
+    { source: "us_land", target: "green_diamond", type: "example" },
+    { source: "us_land", target: "john_malone", type: "example" },
+    { source: "us_land", target: "potlatchdeltic", type: "example" },
+    { source: "us_land", target: "rayonier", type: "example" },
+    { source: "us_land", target: "ted_turner", type: "example" },
+    { source: "us_land", target: "reed_family", type: "example" },
+    { source: "us_land", target: "bill_gates_farmland", type: "example" },
+  ],
+};

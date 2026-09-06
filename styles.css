@@ -63,6 +63,30 @@ header > * { pointer-events: auto; }
   justify-content: flex-end;
 }
 
+.mode-toggle {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.mode-button {
+  min-width: 64px;
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--fg-dim);
+  border: 0;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mode-button.active {
+  background: #263041;
+  color: var(--fg);
+}
+
 #search {
   width: 320px;
   padding: 8px 12px;
@@ -510,6 +534,10 @@ main {
 .dot-private { background: var(--c-private); }
 .dot-subsidiary { background: var(--c-subsidiary); }
 .dot-brand { background: var(--c-brand); }
+.dot-public { background: #14b8a6; }
+.dot-land { background: #84cc16; }
+.dot-agency { background: #38bdf8; }
+.dot-realestate { background: #f97316; }
 
 .edge {
   width: 22px; height: 2px; flex-shrink: 0;
@@ -553,4 +581,5 @@ main {
   .panel { width: 280px; }
   #search { width: 180px; }
   #risk-sort { display: none; }
+  .mode-button { min-width: 58px; }
 }

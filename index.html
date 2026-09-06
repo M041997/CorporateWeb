@@ -13,6 +13,10 @@
       <p class="tagline">A map of who actually owns the brands you buy.</p>
     </div>
     <div class="controls">
+      <div class="mode-toggle" aria-label="Map mode">
+        <button id="mode-brands" class="mode-button active" data-map-mode="brands" type="button">Brands</button>
+        <button id="mode-realty" class="mode-button" data-map-mode="realty" type="button">Realty</button>
+      </div>
       <input id="search" type="search" placeholder="Search a brand (e.g. Oreo, Coca-Cola, CNN)…" autocomplete="off" />
       <select id="risk-sort" title="Sort health signals">
         <option value="overall">Overall chemical risk</option>

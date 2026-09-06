@@ -10,3 +10,6 @@ dist/
 # Transient logo-cache build artifacts
 assets/logos/.*.headers
 assets/logos/.*.download
+
+# Wrangler local build/dev cache
+.wrangler/
